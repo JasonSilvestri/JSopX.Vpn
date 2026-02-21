@@ -1,0 +1,11 @@
+<Solution>
+  <Project Path="JSopX.Vpn/JSopX.Vpn.Shared/JSopX.Vpn.Shared.csproj" />
+  <Project Path="JSopX.Vpn/JSopX.Vpn.Web.Client/JSopX.Vpn.Web.Client.csproj" />
+  <Project Path="JSopX.Vpn/JSopX.Vpn.Web/JSopX.Vpn.Web.csproj" />
+  <Project Path="JSopX.Vpn/JSopX.Vpn/JSopX.Vpn.csproj" />
+  <Project Path="JSopX.Vpn/JSopX.Vpn.Core/JSopX.Vpn.Core.csproj" />
+  <Folder Name="/Solution Items/">
+    <File Path="README.md" />
+  </Folder>
+  <Project Path="JSopX.Vpn/JSopX.Vpn.Api/JSopX.Vpn.Api.csproj" />
+</Solution>

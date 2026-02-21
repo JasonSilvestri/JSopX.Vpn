@@ -1,0 +1,223 @@
+@using JSopX.Vpn.Core.Tunnel
+@using JSopX.Vpn.Shared.Models
+@using JSopX.Vpn.Shared.Services
+@inject IVpnService VpnService
+@implements IDisposable
+
+<div class="vpn-dashboard">
+    @* ─── Header ─── *@
+    <div class="vpn-header">
+        <div class="vpn-brand">
+            <span class="vpn-logo">🛡️</span>
+            <h1>JSopX<span class="brand-accent">.Vpn</span></h1>
+        </div>
+        <span class="vpn-subtitle">Free. Open. Private.</span>
+    </div>
+
+    @* ─── WireGuard Status Banner ─── *@
+    @if (!Dashboard.IsWireGuardInstalled)
+    {
+        <div class="status-banner warning">
+            <span class="banner-icon">⚠️</span>
+            <div>
+                <strong>WireGuard not detected.</strong>
+                <p>Install WireGuard from <a href="https://www.wireguard.com/install/" target="_blank">wireguard.com</a> to enable VPN connections.</p>
+            </div>
+        </div>
+    }
+
+    @* ─── Connection Status Ring ─── *@
+    <div class="connection-display">
+        <div class="status-ring @GetStatusClass()">
+            <div class="status-inner">
+                @if (Dashboard.IsTransitioning)
+                {
+                    <div class="pulse-animation"></div>
+                    <span class="status-text">@GetStatusText()</span>
+                }
+                else if (Dashboard.IsConnected)
+                {
+                    <span class="status-icon connected">✓</span>
+                    <span class="status-text">Protected</span>
+                }
+                else
+                {
+                    <span class="status-icon disconnected">○</span>
+                    <span class="status-text">Not Protected</span>
+                }
+            </div>
+        </div>
+
+        @* ─── Connect / Disconnect Button ─── *@
+        <button class="vpn-button @GetButtonClass()"
+                @onclick="ToggleConnection"
+                disabled="@Dashboard.IsTransitioning">
+            @if (Dashboard.IsTransitioning)
+            {
+                <span class="spinner"></span>
+                <span>@GetButtonText()</span>
+            }
+            else
+            {
+                <span>@GetButtonText()</span>
+            }
+        </button>
+    </div>
+
+    @* ─── Error Display ─── *@
+    @if (!string.IsNullOrEmpty(Dashboard.ErrorMessage))
+    {
+        <div class="status-banner error">
+            <span class="banner-icon">✕</span>
+            <span>@Dashboard.ErrorMessage</span>
+        </div>
+    }
+
+    @* ─── Connection Stats ─── *@
+    @if (Dashboard.IsConnected && Dashboard.Stats != null)
+    {
+        <div class="stats-grid">
+            <div class="stat-card">
+                <span class="stat-label">Duration</span>
+                <span class="stat-value">@Dashboard.Stats.DurationDisplay</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Upload</span>
+                <span class="stat-value">@Dashboard.Stats.DataSent</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Download</span>
+                <span class="stat-value">@Dashboard.Stats.DataReceived</span>
+            </div>
+            <div class="stat-card">
+                <span class="stat-label">Handshake</span>
+                <span class="stat-value">
+                    @(Dashboard.Stats.LastHandshake?.ToString("HH:mm:ss") ?? "—")
+                </span>
+            </div>
+        </div>
+    }
+
+    @* ─── Server Picker ─── *@
+    <div class="server-section">
+        <h2 class="section-title">Server</h2>
+
+        @if (Dashboard.SelectedServer != null)
+        {
+            <div class="selected-server" @onclick="() => _showServerList = !_showServerList">
+                <span class="server-flag">@Dashboard.SelectedServer.FlagEmoji</span>
+                <div class="server-info">
+                    <span class="server-name">@Dashboard.SelectedServer.Name</span>
+                    <span class="server-city">@Dashboard.SelectedServer.City, @Dashboard.SelectedServer.Country</span>
+                </div>
+                <div class="server-meta">
+                    <span class="server-load @Dashboard.SelectedServer.LoadColor">
+                        @Dashboard.SelectedServer.LoadDisplay
+                    </span>
+                    <span class="server-expand">@(_showServerList ? "▲" : "▼")</span>
+                </div>
+            </div>
+        }
+
+        @if (_showServerList)
+        {
+            <div class="server-list">
+                @foreach (var server in Dashboard.AvailableServers)
+                {
+                    var isSelected = server.Id == Dashboard.SelectedServer?.Id;
+                    <div class="server-item @(isSelected ? "selected" : "") @(!server.IsOnline ? "offline" : "")"
+                         @onclick="() => OnServerSelected(server.Id)">
+                        <span class="server-flag">@server.FlagEmoji</span>
+                        <div class="server-info">
+                            <span class="server-name">@server.Name</span>
+                            <span class="server-city">@server.City</span>
+                        </div>
+                        <div class="server-meta">
+                            @if (server.IsOnline)
+                            {
+                                <span class="server-latency">@server.LatencyDisplay</span>
+                                <span class="server-load @server.LoadColor">@server.LoadDisplay</span>
+                            }
+                            else
+                            {
+                                <span class="server-offline-badge">Offline</span>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+
+    @* ─── Footer ─── *@
+    <div class="vpn-footer">
+        <span>JSopX.Vpn — Jason Silvestri Open Project EXperiences</span>
+        <span>WireGuard® protocol</span>
+    </div>
+</div>
+
+@code {
+    private VpnDashboardModel Dashboard => VpnService.Dashboard;
+    private bool _showServerList = false;
+
+    protected override async Task OnInitializedAsync()
+    {
+        VpnService.OnStateChanged += HandleStateChanged;
+        await VpnService.InitializeAsync();
+    }
+
+    private async Task ToggleConnection()
+    {
+        if (Dashboard.IsConnected)
+        {
+            await VpnService.DisconnectAsync();
+        }
+        else
+        {
+            await VpnService.ConnectAsync();
+        }
+    }
+
+    private void OnServerSelected(string serverId)
+    {
+        VpnService.SelectServer(serverId);
+        _showServerList = false;
+    }
+
+    private string GetStatusClass() => Dashboard.ConnectionState switch
+    {
+        VpnConnectionState.Connected => "status-connected",
+        VpnConnectionState.Connecting => "status-connecting",
+        VpnConnectionState.Disconnecting => "status-disconnecting",
+        VpnConnectionState.Error => "status-error",
+        _ => "status-disconnected"
+    };
+
+    private string GetStatusText() => Dashboard.ConnectionState switch
+    {
+        VpnConnectionState.Connecting => "Connecting...",
+        VpnConnectionState.Disconnecting => "Disconnecting...",
+        _ => ""
+    };
+
+    private string GetButtonClass() => Dashboard.IsConnected
+        ? "btn-disconnect" : "btn-connect";
+
+    private string GetButtonText() => Dashboard.ConnectionState switch
+    {
+        VpnConnectionState.Connected => "Disconnect",
+        VpnConnectionState.Connecting => "Connecting...",
+        VpnConnectionState.Disconnecting => "Disconnecting...",
+        _ => "Connect"
+    };
+
+    private void HandleStateChanged()
+    {
+        InvokeAsync(StateHasChanged);
+    }
+
+    public void Dispose()
+    {
+        VpnService.OnStateChanged -= HandleStateChanged;
+    }
+}
