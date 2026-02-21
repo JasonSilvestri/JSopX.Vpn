@@ -12,6 +12,8 @@ builder.Services.AddRazorComponents()
 // Add device-specific services used by the JSopX.Vpn.Shared project
 builder.Services.AddSingleton<IFormFactor, FormFactor>();
 
+builder.Services.AddScoped<IVpnService, VpnService>();
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

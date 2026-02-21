@@ -1,5 +1,6 @@
 using JSopX.Vpn.Api.Data;
 using JSopX.Vpn.Api.Services;
+using JSopX.Vpn.Shared.Services;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -11,6 +12,10 @@ builder.Services.AddDbContext<VpnDbContext>(options =>
 
 // ─── Services ───
 builder.Services.AddScoped<ServerManagementService>();
+
+
+builder.Services.AddScoped<VpnService>();
+
 
 // ─── API ───
 builder.Services.AddControllers();

@@ -17,6 +17,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\JSopX.Vpn.Core\JSopX.Vpn.Core.csproj" />
+    <ProjectReference Include="..\JSopX.Vpn.Shared\JSopX.Vpn.Shared.csproj" />
   </ItemGroup>
 
 </Project>

@@ -19,6 +19,8 @@ namespace JSopX.Vpn
             // Add device-specific services used by the JSopX.Vpn.Shared project
             builder.Services.AddSingleton<IFormFactor, FormFactor>();
 
+            builder.Services.AddScoped<IVpnService, VpnService>();
+
             builder.Services.AddMauiBlazorWebView();
 
 #if DEBUG

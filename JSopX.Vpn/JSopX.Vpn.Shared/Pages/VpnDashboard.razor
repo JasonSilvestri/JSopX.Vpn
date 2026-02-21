@@ -1,8 +1,9 @@
 @using JSopX.Vpn.Core.Tunnel
 @using JSopX.Vpn.Shared.Models
 @using JSopX.Vpn.Shared.Services
-@inject IVpnService VpnService
+
 @implements IDisposable
+@page "/vpn-dashboard"
 
 <div class="vpn-dashboard">
     @* ─── Header ─── *@
@@ -155,6 +156,8 @@
         <span>WireGuard® protocol</span>
     </div>
 </div>
+
+@inject VpnService VpnService
 
 @code {
     private VpnDashboardModel Dashboard => VpnService.Dashboard;
